@@ -1,0 +1,35 @@
+.Form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.Input {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #dbeef9;
+  background: white;
+  min-width: 140px;
+}
+
+.Select {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #dbeef9;
+  background: white;
+}
+
+.Button {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: none;
+  background: linear-gradient(90deg,#3b82f6,#1e40af);
+  color: white;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.Button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(30,60,120,0.12);
+}

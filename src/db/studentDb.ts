@@ -53,6 +53,41 @@ export const deleteStudentDb = async (studentId: number): Promise<number> => {
 };
 
 /**
+ * Добавление студента
+ * @param student { firstName, lastName, middleName, groupId }
+ * @returns Promise<StudentInterface>
+ */
+export const addStudentDb = async (student: { firstName: string; lastName: string; middleName: string; groupId: number }): Promise<StudentInterface> => {
+  const db = new sqlite3.Database(process.env.DB ?? './db/vki-web.db');
+
+  const { firstName, lastName, middleName, groupId } = student;
+
+  const insertedId = await new Promise<number>((resolve, reject) => {
+    db.run(
+      'INSERT INTO student (firstName, lastName, middleName, groupId) VALUES (?,?,?,?)',
+      [firstName, lastName, middleName, groupId],
+      function (err) {
+        if (err) {
+          reject(err);
+          db.close();
+          return;
+        }
+        // @ts-ignore - this.lastID provided by sqlite3
+        resolve(this.lastID as number);
+        db.close();
+      },
+    );
+  });
+
+  return {
+    id: insertedId,
+    firstName,
+    lastName,
+    middleName,
+  } as StudentInterface;
+};
+
+/**
  * Добавление  рандомных студента
  * @param mount количество добавляемых записей - 10 по умолчанию
  * @returns

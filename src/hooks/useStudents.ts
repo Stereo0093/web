@@ -3,12 +3,13 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query';
-import { deleteStudentApi, getStudentsApi } from '@/api/studentsApi';
+import { deleteStudentApi, getStudentsApi, addStudentApi } from '@/api/studentsApi';
 import type StudentInterface from '@/types/StudentInterface';
 
 interface StudentsHookInterface {
   students: StudentInterface[];
   deleteStudentMutate: (studentId: number) => void;
+  addStudentMutate?: (student: { firstName: string; lastName: string; middleName: string; groupId: number }) => void;
 }
 
 const useStudents = (): StudentsHookInterface => {
@@ -17,7 +18,48 @@ const useStudents = (): StudentsHookInterface => {
   const { data, refetch } = useQuery({
     queryKey: ['students'],
     queryFn: () => getStudentsApi(),
-    enabled: false,
+    enabled: true,
+  });
+
+  /**
+   * Мутация добавления студента
+   */
+  const addStudentMutate = useMutation({
+    mutationFn: async (student: { firstName: string; lastName: string; middleName: string; groupId: number }) => {
+      return addStudentApi(student);
+    },
+    onMutate: async (newStudent) => {
+      await queryClient.cancelQueries({ queryKey: ['students'] });
+      const previousStudents = queryClient.getQueryData<StudentInterface[]>(['students']);
+
+      const tempId = Date.now() * -1;
+      const tempStudent: StudentInterface = {
+        id: tempId,
+        firstName: newStudent.firstName,
+        lastName: newStudent.lastName,
+        middleName: newStudent.middleName,
+      } as StudentInterface;
+
+      const updatedStudents = [...(previousStudents ?? []), tempStudent];
+      queryClient.setQueryData<StudentInterface[]>(['students'], updatedStudents);
+
+      return { previousStudents, tempId };
+    },
+    onError: (err, variables, context) => {
+      console.log('>>> addStudentMutate err', err);
+      if (context?.previousStudents) {
+        queryClient.setQueryData<StudentInterface[]>(['students'], context.previousStudents);
+      }
+    },
+    onSuccess: (createdStudent: StudentInterface, variables, context) => {
+      // заменяем временный id на реальный
+      const current = queryClient.getQueryData<StudentInterface[]>(['students']) ?? [];
+      const replaced = current.map((s) => (s.id === context?.tempId ? createdStudent : s));
+      // если не найдено, просто добавим
+      const exists = replaced.find((s) => s.id === createdStudent.id);
+      const newList = exists ? replaced : [...replaced, createdStudent];
+      queryClient.setQueryData<StudentInterface[]>(['students'], newList);
+    },
   });
 
   /**
@@ -71,6 +113,7 @@ const useStudents = (): StudentsHookInterface => {
   return {
     students: data ?? [],
     deleteStudentMutate: deleteStudentMutate.mutate,
+    addStudentMutate: addStudentMutate.mutate,
   };
 };
 
